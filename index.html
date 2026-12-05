@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<!-- Orbit Diner's web page. Godot fills in the placeholders (dollar sign + GODOT_...) on export
+		     (html/custom_html_shell in export_presets.cfg). Based on Godot 4.7's default page;
+		     what's new: search and link-preview tags, and a loading screen with real text
+		     about the game, which is what search engines read (they can't see the game itself). -->
+		<title>Orbit Diner: Space Diner Idle Game · Play Free Online</title>
+		<script>window.PAGE_TITLE = document.title; /* Godot renames the tab on start; main.gd puts this back */</script>
+		<meta name="description" content="Run a drive-thru diner on an asteroid! Cook burgers, pour colas, pump fuel for alien ships, hire robot helpers and grow your space diner. A free idle cooking game for your browser, no download.">
+		<link rel="canonical" href="https://orbitfoxstudio.github.io/orbit-diner/">
+		<meta name="robots" content="index, follow, max-image-preview:large">
+		<meta name="author" content="Orbit Fox Studio">
+		<meta name="theme-color" content="#0a0f21">
+		<link rel="icon" type="image/png" sizes="256x256" href="index.icon.png">
+		<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+
+		<!-- Link previews (WhatsApp, Facebook, X, Discord, Telegram...) -->
+		<meta property="og:type" content="website">
+		<meta property="og:site_name" content="Orbit Fox Studio">
+		<meta property="og:title" content="Orbit Diner: run a drive-thru diner in space">
+		<meta property="og:description" content="A free idle cooking game. Cook, carry, serve alien ships and grow your asteroid diner. Play it in your browser on your phone or computer.">
+		<meta property="og:url" content="https://orbitfoxstudio.github.io/orbit-diner/">
+		<meta property="og:image" content="https://orbitfoxstudio.github.io/orbit-diner/og-image.jpg">
+		<meta property="og:image:width" content="1200">
+		<meta property="og:image:height" content="630">
+		<meta property="og:image:alt" content="Orbit Diner: a fox chef carrying burgers in a neon diner on an asteroid, with alien ships at the drive-thru">
+		<meta property="og:locale" content="en_US">
+		<meta name="twitter:card" content="summary_large_image">
+
+		<!-- What search engines should know about the game (schema.org) -->
+		<script type="application/ld+json">
+		{
+			"@context": "https://schema.org",
+			"@type": "VideoGame",
+			"name": "Orbit Diner",
+			"url": "https://orbitfoxstudio.github.io/orbit-diner/",
+			"image": "https://orbitfoxstudio.github.io/orbit-diner/og-image.jpg",
+			"description": "A free idle cooking game you play in the browser. Run a drive-thru diner on an asteroid beside a space highway: cook burgers, pour colas and pump fuel, carry stacks to the counter, serve alien ships, collect the cash and build new machines and robot helpers until the diner runs itself.",
+			"genre": ["Casual", "Simulation", "Idle"],
+			"keywords": "idle game, cooking game, restaurant game, diner game, space game, idle arcade, free browser game",
+			"gamePlatform": "Web browser",
+			"applicationCategory": "Game",
+			"operatingSystem": "Any (runs in a web browser)",
+			"playMode": "SinglePlayer",
+			"inLanguage": "en",
+			"isAccessibleForFree": true,
+			"offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+			"author": {"@type": "Organization", "name": "Orbit Fox Studio", "url": "https://orbitfoxstudio.github.io/"},
+			"publisher": {"@type": "Organization", "name": "Orbit Fox Studio", "url": "https://orbitfoxstudio.github.io/"}
+		}
+		</script>
+
+		<link rel="preload" href="fonts/LilitaOne.woff2" as="font" type="font/woff2" crossorigin>
+		<style>
+@font-face {
+	font-family: 'Lilita One';
+	src: url('fonts/LilitaOne.woff2') format('woff2');
+	font-display: swap;
+}
+
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: #0a0f21;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+/* Loading screen: shown while the game downloads, hidden when it starts. */
+#status {
+	position: absolute;
+	inset: 0;
+	background-color: #0a0f21;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-start;
+	align-items: center;
+	padding: 16px;
+	box-sizing: border-box;
+	overflow: hidden;
+	font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+	text-align: center;
+}
+
+#status-card {
+	width: 100%;
+	max-width: 440px;
+	margin: auto 0; /* centred when it fits; when the text is taller than the screen, the title stays on top */
+}
+
+#status-icon {
+	width: min(84px, 11vh);
+	height: auto;
+	border-radius: 22%;
+}
+
+h1 {
+	margin: 0.15em 0 0;
+	font-family: 'Lilita One', 'Arial Black', Impact, sans-serif;
+	font-weight: 400;
+	font-size: min(17vw, 9vh, 78px);
+	line-height: 0.95;
+	letter-spacing: 0.01em;
+	text-transform: uppercase;
+	text-shadow: 0 0.06em 0 #05070f;
+}
+
+h1 .white { color: #ffffff; display: block; }
+h1 .orange { color: #ff5fa8; display: block; }
+
+.tagline {
+	margin: 0.5em 0 0;
+	font-weight: 700;
+	font-size: min(5vw, 2.6vh, 20px);
+}
+
+.tagline span {
+	display: inline-block;
+	white-space: nowrap;
+}
+
+#status-progress {
+	display: none;
+	appearance: none;
+	-webkit-appearance: none;
+	width: min(300px, 80%);
+	height: 12px;
+	margin: 1.6vh auto 0;
+	border: 0;
+	border-radius: 6px;
+	background: #1f2547;
+	overflow: hidden;
+}
+
+#status-progress::-webkit-progress-bar { background: #1f2547; }
+#status-progress::-webkit-progress-value { background: #ff5fa8; border-radius: 6px; }
+#status-progress::-moz-progress-bar { background: #ff5fa8; border-radius: 6px; }
+
+#status-notice {
+	display: none;
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	line-height: 1.3;
+	margin: 1rem 0 0;
+	padding: 1rem;
+}
+
+#about {
+	margin: 2.4vh 0 0;
+	padding: 0.9em 1.1em;
+	border-radius: 14px;
+	background: rgba(255, 255, 255, 0.06);
+	color: #c9cfe6;
+	font-size: min(3.7vw, 1.9vh, 15px);
+	line-height: 1.45;
+	text-align: left;
+}
+
+#about h2 {
+	margin: 0.2em 0 0.3em;
+	color: #ff9fcb;
+	font-size: 1.05em;
+}
+
+#about p, #about ul {
+	margin: 0 0 0.6em;
+}
+
+#about ul {
+	padding-left: 1.2em;
+}
+
+#about a, .credit a {
+	color: #7fc8ff;
+}
+
+.credit {
+	margin: 1.6vh 0 0;
+	color: #8a9bb3;
+	font-size: min(3.4vw, 1.7vh, 13px);
+}
+
+noscript p {
+	margin: 1em 0 0;
+	color: #ff9fcb;
+	font-weight: 700;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<script>/* Audio unlock: browsers start audio made before the first tap as suspended, and iPhones only allow waking it inside the tap itself. Resume every audio context on each tap/key (and play one silent sample for older iPhones). window.__audio keeps the contexts for debugging. */(function(){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;var a=window.__audio={ctxs:[]};var W=function(o){var c=o===undefined?new AC():new AC(o);a.ctxs.push(c);return c;};W.prototype=AC.prototype;window.AudioContext=W;if(window.webkitAudioContext)window.webkitAudioContext=W;var unlock=function(){a.ctxs.forEach(function(c){if(c.state!=="running"){c.resume();try{var s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0);}catch(e){}}});};["pointerdown","touchstart","touchend","mousedown","keydown","click"].forEach(function(t){window.addEventListener(t,unlock,true);});})();</script><script>/* Chrome on Windows: remember the WebGL scissor state instead of asking the GPU for it every frame; that query made each frame wait ~20 ms for the GPU. */(function(){var C=window.WebGL2RenderingContext;if(!C)return;var P=C.prototype,S=C.SCISSOR_TEST,en=P.enable,dis=P.disable,gp=P.getParameter;P.enable=function(c){if(c===S)this.__sc=true;return en.call(this,c);};P.disable=function(c){if(c===S)this.__sc=false;return dis.call(this,c);};P.getParameter=function(p){if(p===S&&this.__sc!==undefined)return this.__sc;return gp.call(this,p);};})();</script><script>/* Cap the render resolution at 2x on very sharp phone screens: same look, far fewer pixels to draw, smoother play. */(function(){var w=window,d=Object.getOwnPropertyDescriptor(w,'devicePixelRatio')||Object.getOwnPropertyDescriptor(Object.getPrototypeOf(w),'devicePixelRatio');if(!d||!d.get)return;Object.defineProperty(w,'devicePixelRatio',{configurable:true,get:function(){return Math.min(2,d.get.call(w)||1);}});})();</script>
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<div id="status">
+			<main id="status-card">
+				<img id="status-icon" src="index.icon.png" alt="" width="84" height="84">
+				<h1><span class="white">Orbit</span> <span class="orange">Diner</span></h1>
+				<p class="tagline"><span>Cook. Carry. Serve.</span> <span>Grow your space diner!</span></p>
+				<progress id="status-progress" aria-label="Loading the game"></progress>
+				<div id="status-notice"></div>
+				<noscript><p>This game needs JavaScript. Please turn it on and reload the page.</p></noscript>
+
+				<section id="about">
+					<h2>A free space diner game for your browser</h2>
+					<p>You are the fox chef of a little drive-thru diner on an asteroid beside a busy space highway.
+					Alien pilots pull off the highway in hover cars, saucers and vans, and every one of them is hungry.
+					The grill cooks burgers on its own: walk past it to pick up a stack, carry it to the drive-thru
+					counter and the ship at the window takes its order, pays and flies off. Pick up the cash and
+					spend it to grow the diner.</p>
+					<h2>Build, upgrade, let the robots work</h2>
+					<p>Stand on a build pad to add a soda fountain, a second grill, a fuel station for the vans and
+					robot runners that carry food to the counter for you. At the upgrades terminal you buy faster
+					walking, bigger stacks, quicker cooking and higher prices. Once the robots are working, the diner
+					keeps earning while you are away.</p>
+					<h2>How to play</h2>
+					<ul>
+						<li><b>Phone or tablet:</b> touch and drag anywhere to walk. Everything else happens by walking onto things.</li>
+						<li><b>Computer:</b> WASD or the arrow keys to walk (or drag with the mouse), Esc to pause.</li>
+					</ul>
+					<p>Free to play. No download, no sign-up.</p>
+				</section>
+				<p class="credit">A game by <a href="https://orbitfoxstudio.github.io/">Orbit Fox Studio</a> · Also try <a href="https://orbitfoxstudio.github.io/depth-strike/">Depth Strike</a> and <a href="https://orbitfoxstudio.github.io/neon-swarm/">Neon Swarm</a></p>
+			</main>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"mainPack":"index-20261205125016.pck","fileSizes":{"index-20261205125016.pck":1706440,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			// Hide rather than remove, so the text about the game stays on the page for search engines.
+			statusOverlay.style.display = 'none';
+			initializing = false;
+			return;
+		}
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Sorry, this browser can\'t run the game. Try an up-to-date Chrome, Firefox, Safari or Edge.\nMissing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
